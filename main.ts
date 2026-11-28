@@ -34,6 +34,9 @@ if (image.length > 1048576) {
 if (image.length < 33 || image.readUInt32BE(8) !== 13 || image.toString('ascii', 12, 16) !== 'IHDR') {
   throw new Error('Source PNG has an invalid IHDR chunk');
 }
+if (image.readUInt32BE(29) !== crc32(image.subarray(12, 29))) {
+  throw new Error('Source PNG has an invalid IHDR CRC');
+}
 
 const width = image.readUInt32BE(16);
 const height = image.readUInt32BE(20);
@@ -41,6 +44,7 @@ if (width === 0 || height === 0 || width > 1024 || height > 1024) {
   throw new Error(`Source PNG dimensions ${width}x${height} exceed 1024x1024`);
 }
 
+// Ensure the image ends with an intact, zero-length IEND chunk.
 const iendOffset = image.length - 12;
 if (
   iendOffset < 8
